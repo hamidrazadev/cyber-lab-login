@@ -14,12 +14,18 @@ type LoginPanelProps = {
   onResult: (result: LoginResult) => void;
 };
 
+function retrySeconds(message?: string) {
+  const match = /try again in (\d+)s/i.exec(message ?? "");
+  return match ? Number.parseInt(match[1], 10) : 0;
+}
+
 export default function LoginPanel({ variant, onResult }: LoginPanelProps) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [highlighted, setHighlighted] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -27,6 +33,16 @@ export default function LoginPanel({ variant, onResult }: LoginPanelProps) {
       if (flashTimer.current) clearTimeout(flashTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = window.setInterval(() => {
+      setCooldown((value) => Math.max(0, value - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
 
   const panelTone = variant === "vulnerable" ? styles.panelV1 : styles.panelV2;
   const actionVariant = variant === "vulnerable" ? "danger" : "success";
@@ -52,7 +68,7 @@ export default function LoginPanel({ variant, onResult }: LoginPanelProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading) return;
+    if (loading || cooldown > 0) return;
 
     setLoading(true);
     setNotice("");
@@ -74,6 +90,11 @@ export default function LoginPanel({ variant, onResult }: LoginPanelProps) {
         body = (await response.json()) as LoginResponseBody;
       } catch {
         body = { ok: false, message: "The server did not return valid JSON." };
+      }
+
+      if (response.status === 429) {
+        const seconds = retrySeconds(body.message);
+        if (seconds > 0) setCooldown(seconds);
       }
 
       onResult({
@@ -152,8 +173,19 @@ export default function LoginPanel({ variant, onResult }: LoginPanelProps) {
           </p>
         ) : null}
 
+        {cooldown > 0 ? (
+          <p className={styles.cooldown} role="status" aria-live="polite">
+            Too many attempts. Try again in {cooldown}s.
+          </p>
+        ) : null}
+
         <div className={styles.actions}>
-          <Button type="submit" variant={actionVariant} loading={loading}>
+          <Button
+            type="submit"
+            variant={actionVariant}
+            loading={loading}
+            disabled={cooldown > 0}
+          >
             Log in
           </Button>
           <Button type="button" variant="ghost" onClick={clearForm} disabled={loading}>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import CommentsPanel from "@/components/lab/CommentsPanel";
 import LoginPanel from "@/components/lab/LoginPanel";
 import ResultPanel from "@/components/lab/ResultPanel";
+import Callout from "@/components/ui/Callout";
 import styles from "@/components/lab/lab.module.css";
 import type { LoginResult } from "@/components/lab/types";
 
@@ -22,7 +23,7 @@ export default function SecurePage() {
         </div>
       </header>
 
-      <div className={`container ${styles.layout} ${styles.layoutNoAside}`}>
+      <div className={`container ${styles.layout}`}>
         <div className={styles.loginArea}>
           <LoginPanel variant="secure" onResult={setResult} />
         </div>
@@ -34,6 +35,18 @@ export default function SecurePage() {
         <div className={styles.commentsArea}>
           <CommentsPanel variant="secure" />
         </div>
+
+        <aside className={styles.asideArea} aria-label="Why this is safe">
+          <Callout tone="success" title="Why this is safe">
+            <ul className={styles.whyList}>
+              <li>Parameterized queries keep input as data, so quotes cannot change the SQL.</li>
+              <li>
+                Passwords are salted scrypt hashes, and errors never reveal whether a user exists.
+              </li>
+              <li>Validation, rate limiting and an HttpOnly cookie close the remaining gaps.</li>
+            </ul>
+          </Callout>
+        </aside>
       </div>
     </main>
   );

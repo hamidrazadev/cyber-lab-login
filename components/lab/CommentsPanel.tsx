@@ -9,6 +9,8 @@ import styles from "./lab.module.css";
 import type { LabComment, LabVariant } from "./types";
 
 const XSS_PAYLOAD = `<img src=x onerror="alert('XSS: '+document.cookie)">`;
+const COMMENT_LIMIT = 200;
+const NEAR_LIMIT = 180;
 
 export default function CommentsPanel({ variant }: { variant: LabVariant }) {
   const [text, setText] = useState("");
@@ -21,6 +23,9 @@ export default function CommentsPanel({ variant }: { variant: LabVariant }) {
   const panelTone = variant === "vulnerable" ? styles.panelV1 : styles.panelV2;
   const actionVariant = variant === "vulnerable" ? "danger" : "success";
   const commentId = `${variant}-comment`;
+  const counterId = `${variant}-comment-count`;
+  const showLimit = variant === "secure";
+  const nearLimit = text.length >= NEAR_LIMIT;
 
   const loadComments = useCallback(async () => {
     setLoadingComments(true);
@@ -129,9 +134,20 @@ export default function CommentsPanel({ variant }: { variant: LabVariant }) {
           className={styles.textarea}
           value={text}
           onChange={(event) => setText(event.target.value)}
+          aria-describedby={showLimit ? counterId : undefined}
           rows={3}
           placeholder="Write a comment…"
         />
+
+        {showLimit ? (
+          <p
+            id={counterId}
+            className={`${styles.counter}${nearLimit ? ` ${styles.counterNear}` : ""}`}
+          >
+            {text.length}/{COMMENT_LIMIT}
+            <span className="visually-hidden"> characters</span>
+          </p>
+        ) : null}
 
         <PayloadChips
           items={[
