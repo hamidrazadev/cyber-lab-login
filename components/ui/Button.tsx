@@ -1,6 +1,10 @@
 import type { ButtonHTMLAttributes } from "react";
 
-export type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+export type ButtonVariant = "primary" | "secondary" | "danger" | "success" | "ghost";
+
+export function buttonClasses(variant: ButtonVariant = "primary", className = "") {
+  return `btn btn--${variant}${className ? ` ${className}` : ""}`;
+}
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
@@ -16,7 +20,7 @@ export default function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = `btn btn--${variant}${className ? ` ${className}` : ""}`;
+  const classes = buttonClasses(variant, className);
 
   return (
     <button

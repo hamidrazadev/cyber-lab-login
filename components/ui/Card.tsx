@@ -2,14 +2,15 @@ import type { ReactNode } from "react";
 
 type CardProps = {
   title?: string;
+  className?: string;
   children: ReactNode;
 };
 
-export default function Card({ title, children }: CardProps) {
+export default function Card({ title, className, children }: CardProps) {
   return (
-    <section className="ui-card">
+    <div className={`ui-card${className ? ` ${className}` : ""}`}>
       {title ? <h2 className="ui-card__title">{title}</h2> : null}
       {children}
-    </section>
+    </div>
   );
 }

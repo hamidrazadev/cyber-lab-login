@@ -44,6 +44,8 @@
   --focus: light-dark(#4338ca, #a5b4fc);
   --danger-bg: #b42318;
   --danger-bg-hover: #912018;
+  --success-bg: #067647;
+  --success-bg-hover: #05603a;
 
   /* Syntax highlighting (CodeBlock) */
   --syntax-key: var(--accent);
@@ -499,7 +501,9 @@ main {
    Compatibility styles for the current pages. Page sprints will replace the
    markup, but these keep pages usable and accessible until then. */
 
-section {
+/* Legacy lab pages only: they render bare <main> with card <section>s.
+   Redesigned pages put a class on <main> and style their own sections. */
+main:not([class]) > section {
   margin-bottom: var(--space-4);
   padding: var(--space-5);
   background: var(--surface);
@@ -621,7 +625,10 @@ pre {
   color: var(--button-ink);
 }
 
-.btn--primary:hover:not(:disabled) { background: var(--button-bg-hover); }
+.btn--primary:hover:not(:disabled) {
+  background: var(--button-bg-hover);
+  color: var(--button-ink);
+}
 
 .btn--secondary {
   background: var(--surface-raised);
@@ -632,6 +639,7 @@ pre {
 .btn--secondary:hover:not(:disabled) {
   background: var(--surface-sunken);
   border-color: var(--line-strong);
+  color: var(--ink);
 }
 
 .btn--danger {
@@ -639,7 +647,20 @@ pre {
   color: var(--button-ink);
 }
 
-.btn--danger:hover:not(:disabled) { background: var(--danger-bg-hover); }
+.btn--danger:hover:not(:disabled) {
+  background: var(--danger-bg-hover);
+  color: var(--button-ink);
+}
+
+.btn--success {
+  background: var(--success-bg);
+  color: var(--button-ink);
+}
+
+.btn--success:hover:not(:disabled) {
+  background: var(--success-bg-hover);
+  color: var(--button-ink);
+}
 
 .btn--ghost {
   background: transparent;

@@ -57,6 +57,7 @@ export default function DevPreviewPage() {
           <Button>Primary</Button>
           <Button variant="secondary">Secondary</Button>
           <Button variant="danger">Danger</Button>
+          <Button variant="success">Success</Button>
           <Button variant="ghost">Ghost</Button>
           <Button disabled>Disabled</Button>
           <Button loading>Logging in…</Button>
