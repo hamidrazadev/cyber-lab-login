@@ -894,3 +894,11 @@ pre {
 .tok-null { font-style: italic; }
 .tok-keyword { color: var(--syntax-key); font-weight: 600; }
 .tok-comment { color: var(--syntax-comment); font-style: italic; }
+
+.tok-input {
+  padding: 0 1px;
+  background: var(--danger-tint);
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--danger);
+  color: var(--ink);
+}

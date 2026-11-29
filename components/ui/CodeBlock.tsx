@@ -10,6 +10,8 @@ type CodeBlockProps = {
   language?: CodeLanguage;
   title?: string;
   wrap?: boolean;
+  /** Substrings to mark as user-supplied input (SQL only). Values shorter than 2 characters are ignored. */
+  highlight?: string[];
 };
 
 // Escape before highlighting: every character of the source is neutralised
@@ -62,14 +64,101 @@ function highlightSql(escaped: string) {
   });
 }
 
-function highlight(code: string, language: CodeLanguage) {
+type TokenRange = { start: number; end: number; cls: string };
+
+function sqlTokenRanges(escaped: string) {
+  const tokens: TokenRange[] = [];
+  SQL_RE.lastIndex = 0;
+
+  for (const match of escaped.matchAll(SQL_RE)) {
+    if (match.index === undefined) continue;
+    const [, comment, single, double, keyword] = match;
+    const cls = comment
+      ? "tok-comment"
+      : single || double
+        ? "tok-string"
+        : keyword
+          ? "tok-keyword"
+          : "";
+    if (cls) tokens.push({ start: match.index, end: match.index + match[0].length, cls });
+  }
+
+  return tokens;
+}
+
+// Marks user input across syntax token boundaries without crossing or
+// corrupting the token spans.
+function highlightSqlWithMarks(escaped: string, values: string[]) {
+  const needles = [...new Set(values.filter((value) => value.length >= 2).map(escapeHtml))];
+  const marks: { start: number; end: number }[] = [];
+
+  for (const needle of needles) {
+    if (!needle) continue;
+    let from = 0;
+    while (from <= escaped.length - needle.length) {
+      const at = escaped.indexOf(needle, from);
+      if (at === -1) break;
+      marks.push({ start: at, end: at + needle.length });
+      from = at + needle.length;
+    }
+  }
+
+  if (marks.length === 0) return highlightSql(escaped);
+
+  const tokens = sqlTokenRanges(escaped);
+  const points = new Set<number>([0, escaped.length]);
+  for (const token of tokens) {
+    points.add(token.start);
+    points.add(token.end);
+  }
+  for (const mark of marks) {
+    points.add(mark.start);
+    points.add(mark.end);
+  }
+
+  const sorted = [...points].sort((a, b) => a - b);
+  let tokenIndex = 0;
+  let html = "";
+
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const start = sorted[i];
+    const end = sorted[i + 1];
+    if (start >= end) continue;
+
+    while (tokenIndex < tokens.length && tokens[tokenIndex].end <= start) tokenIndex++;
+    const token =
+      tokenIndex < tokens.length &&
+      tokens[tokenIndex].start <= start &&
+      tokens[tokenIndex].end >= end
+        ? tokens[tokenIndex]
+        : null;
+
+    const marked = marks.some((mark) => mark.start <= start && mark.end >= end);
+    const text = escaped.slice(start, end);
+    const content = marked ? `<mark class="tok-input">${text}</mark>` : text;
+    html += token ? `<span class="${token.cls}">${content}</span>` : content;
+  }
+
+  return html;
+}
+
+function highlight(code: string, language: CodeLanguage, highlightValues?: string[]) {
   const escaped = escapeHtml(code);
+  if (language === "sql" && highlightValues?.length) {
+    return highlightSqlWithMarks(escaped, highlightValues);
+  }
   if (language === "json") return highlightJson(escaped);
   if (language === "sql") return highlightSql(escaped);
   return escaped;
 }
 
-export default function CodeBlock({ code, language = "json", title, wrap = false }: CodeBlockProps) {
+export default function CodeBlock({
+  code,
+  language = "json",
+  title,
+  wrap = false,
+  highlight: highlightValues,
+}: CodeBlockProps) {
   const [wrapped, setWrapped] = useState(wrap);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -80,7 +169,10 @@ export default function CodeBlock({ code, language = "json", title, wrap = false
     };
   }, []);
 
-  const highlighted = useMemo(() => highlight(code, language), [code, language]);
+  const highlighted = useMemo(
+    () => highlight(code, language, highlightValues),
+    [code, language, highlightValues],
+  );
   const heading = title || language.toUpperCase();
 
   async function copy() {

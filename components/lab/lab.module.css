@@ -1,0 +1,311 @@
+/* Shared by the v1 and v2 lab pages. --lab-accent is set per page variant. */
+
+.page {
+  max-width: none;
+  padding: 0;
+}
+
+.vulnerable {
+  --lab-accent: var(--danger);
+  --lab-accent-tint: var(--danger-tint);
+}
+
+.secure {
+  --lab-accent: var(--success);
+  --lab-accent-tint: var(--success-tint);
+}
+
+/* Page header */
+.pageHeader {
+  padding-block: clamp(1.75rem, 4vw, 3rem) var(--space-5);
+  background:
+    linear-gradient(180deg, var(--lab-accent-tint), transparent 85%),
+    var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.variantBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+  padding: 5px 12px;
+  background: var(--lab-accent-tint);
+  border: 1px solid color-mix(in srgb, var(--lab-accent) 35%, transparent);
+  border-radius: var(--radius-full);
+  color: var(--lab-accent);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.variantBadge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.title {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.025em;
+}
+
+.description {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* Layout */
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5) var(--space-8);
+}
+
+.loginArea,
+.resultArea,
+.commentsArea,
+.asideArea {
+  min-width: 0;
+}
+
+.panel {
+  margin-bottom: 0;
+}
+
+.panelV1 { border-top: 3px solid var(--danger); }
+.panelV2 { border-top: 3px solid var(--success); }
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    grid-template-areas:
+      "login result"
+      "comments result"
+      "aside aside";
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .layoutNoAside {
+    grid-template-areas:
+      "login result"
+      "comments result";
+  }
+
+  .loginArea { grid-area: login; }
+  .commentsArea { grid-area: comments; }
+  .asideArea { grid-area: aside; }
+
+  .resultArea {
+    grid-area: result;
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+    max-height: calc(100dvh - var(--header-height) - var(--space-6));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Login form */
+.form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-3);
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.fieldsFlash {
+  animation: flash-fields 1.2s ease-out;
+}
+
+@keyframes flash-fields {
+  0% {
+    background: var(--lab-accent-tint);
+    box-shadow: 0 0 0 4px var(--lab-accent-tint);
+  }
+
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+}
+
+.payloadNotice {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--lab-accent-tint);
+  border-radius: var(--radius-sm);
+  color: var(--lab-accent);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.actions > button { margin-top: 0; }
+
+.chipTitle {
+  margin: var(--space-5) 0 var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Comments */
+.commentsForm {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.fieldLabel {
+  display: block;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.textarea {
+  display: block;
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+  background: var(--bg);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: inherit;
+  line-height: var(--leading-normal);
+}
+
+.textarea:hover { border-color: var(--line-strong); }
+.textarea:focus { border-color: var(--accent); }
+
+.commentList {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.comment {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.comment:last-child { border-bottom: 0; }
+
+.commentBody { overflow-wrap: anywhere; }
+
+.emptyState {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-4);
+  background: var(--surface-sunken);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  text-align: center;
+}
+
+.emptyState p { margin: 0; }
+
+.emptyTitle {
+  margin-bottom: var(--space-1);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Result */
+.resultMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.responseTime {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.liveResult {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.resultBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.resultBody :global(.code-block) { margin-top: 0; }
+
+/* "What is wrong here?" aside */
+.why {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.whySummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--tap-target);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.whySummary::-webkit-details-marker { display: none; }
+.whySummary::marker { content: ""; }
+
+.whySummary:hover { color: var(--lab-accent); }
+
+.whyChevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.why[open] .whyChevron { transform: rotate(180deg); }
+
+.whyBody { padding: 0 var(--space-4) var(--space-4); }
+
+.whyList {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: 1.15em;
+  color: var(--ink-soft);
+}
+
+.whyList li::marker { color: var(--lab-accent); }
