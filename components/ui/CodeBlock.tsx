@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Button from "./Button";
 
 export type CodeLanguage = "json" | "sql" | "text";
@@ -14,111 +14,61 @@ type CodeBlockProps = {
   highlight?: string[];
 };
 
-// Escape before highlighting: every character of the source is neutralised
-// first, then our own token spans are inserted around substrings.
-function escapeHtml(value: string) {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
+type Segment = { text: string; cls?: string; mark?: boolean };
+type Range = { start: number; end: number; cls?: string };
 
-// A quoted string cannot contain a quote entity, so key matching cannot
-// backtrack across a closing quote into the next key.
-const QUOTED = String.raw`&quot;(?:\\.|&(?!quot;)|[^&\\])*?&quot;`;
+const JSON_RE =
+  /("(?:\\.|[^"\\])*")(?=\s*:)|("(?:\\.|[^"\\])*")|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|\b(true|false|null)\b/g;
 
-const JSON_RE = new RegExp(
-  String.raw`(${QUOTED})(\s*:)|(${QUOTED})|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)|\b(true|false|null)\b`,
-  "g",
-);
+const SQL_RE =
+  /(--[^\n]*)|('(?:''|[^'])*')|("(?:""|[^"])*")|\b(SELECT|FROM|WHERE|AND|OR|UNION|INSERT|INTO|VALUES)\b/gi;
 
-const SQL_SINGLE = String.raw`&apos;(?:[^&]|&(?!apos;))*?&apos;`;
-const SQL_DOUBLE = String.raw`&quot;(?:[^&]|&(?!quot;))*?&quot;`;
+function tokenize(
+  text: string,
+  regex: RegExp,
+  classify: (match: RegExpMatchArray) => string | undefined,
+) {
+  const ranges: Range[] = [];
+  regex.lastIndex = 0;
 
-const SQL_RE = new RegExp(
-  String.raw`(--[^\n]*)|(${SQL_SINGLE})|(${SQL_DOUBLE})|\b(SELECT|FROM|WHERE|AND|OR|UNION|INSERT|INTO|VALUES)\b`,
-  "gi",
-);
-
-function highlightJson(escaped: string) {
-  return escaped.replace(JSON_RE, (match, key, colon, str, num, literal) => {
-    if (key) return `<span class="tok-key">${key}</span>${colon}`;
-    if (str) return `<span class="tok-string">${str}</span>`;
-    if (num) return `<span class="tok-number">${num}</span>`;
-    if (literal) {
-      const cls = literal === "null" ? "tok-null" : "tok-boolean";
-      return `<span class="${cls}">${literal}</span>`;
-    }
-    return match;
-  });
-}
-
-function highlightSql(escaped: string) {
-  return escaped.replace(SQL_RE, (match, comment, single, double, keyword) => {
-    if (comment) return `<span class="tok-comment">${comment}</span>`;
-    if (single || double) return `<span class="tok-string">${single ?? double}</span>`;
-    if (keyword) return `<span class="tok-keyword">${keyword}</span>`;
-    return match;
-  });
-}
-
-type TokenRange = { start: number; end: number; cls: string };
-
-function sqlTokenRanges(escaped: string) {
-  const tokens: TokenRange[] = [];
-  SQL_RE.lastIndex = 0;
-
-  for (const match of escaped.matchAll(SQL_RE)) {
+  for (const match of text.matchAll(regex)) {
     if (match.index === undefined) continue;
-    const [, comment, single, double, keyword] = match;
-    const cls = comment
-      ? "tok-comment"
-      : single || double
-        ? "tok-string"
-        : keyword
-          ? "tok-keyword"
-          : "";
-    if (cls) tokens.push({ start: match.index, end: match.index + match[0].length, cls });
+    const cls = classify(match);
+    if (cls) ranges.push({ start: match.index, end: match.index + match[0].length, cls });
   }
 
-  return tokens;
+  return ranges;
 }
 
-// Marks user input across syntax token boundaries without crossing or
-// corrupting the token spans.
-function highlightSqlWithMarks(escaped: string, values: string[]) {
-  const needles = [...new Set(values.filter((value) => value.length >= 2).map(escapeHtml))];
-  const marks: { start: number; end: number }[] = [];
+function markRanges(text: string, values: string[]) {
+  const ranges: Range[] = [];
+  const unique = [...new Set(values.filter((value) => value.length >= 2))];
 
-  for (const needle of needles) {
-    if (!needle) continue;
+  for (const value of unique) {
     let from = 0;
-    while (from <= escaped.length - needle.length) {
-      const at = escaped.indexOf(needle, from);
+    while (from <= text.length - value.length) {
+      const at = text.indexOf(value, from);
       if (at === -1) break;
-      marks.push({ start: at, end: at + needle.length });
-      from = at + needle.length;
+      ranges.push({ start: at, end: at + value.length });
+      from = at + value.length;
     }
   }
 
-  if (marks.length === 0) return highlightSql(escaped);
+  return ranges;
+}
 
-  const tokens = sqlTokenRanges(escaped);
-  const points = new Set<number>([0, escaped.length]);
-  for (const token of tokens) {
-    points.add(token.start);
-    points.add(token.end);
-  }
-  for (const mark of marks) {
-    points.add(mark.start);
-    points.add(mark.end);
+// Every token becomes a React text node, so server text is escaped by React.
+// No raw HTML is injected.
+function buildSegments(text: string, tokens: Range[], marks: Range[]) {
+  const points = new Set<number>([0, text.length]);
+  for (const range of [...tokens, ...marks]) {
+    points.add(range.start);
+    points.add(range.end);
   }
 
   const sorted = [...points].sort((a, b) => a - b);
+  const segments: Segment[] = [];
   let tokenIndex = 0;
-  let html = "";
 
   for (let i = 0; i < sorted.length - 1; i++) {
     const start = sorted[i];
@@ -134,22 +84,43 @@ function highlightSqlWithMarks(escaped: string, values: string[]) {
         : null;
 
     const marked = marks.some((mark) => mark.start <= start && mark.end >= end);
-    const text = escaped.slice(start, end);
-    const content = marked ? `<mark class="tok-input">${text}</mark>` : text;
-    html += token ? `<span class="${token.cls}">${content}</span>` : content;
+    const next: Segment = {
+      text: text.slice(start, end),
+      cls: token?.cls,
+      mark: marked || undefined,
+    };
+    const previous = segments[segments.length - 1];
+
+    if (previous && previous.cls === next.cls && Boolean(previous.mark) === Boolean(next.mark)) {
+      previous.text += next.text;
+    } else {
+      segments.push(next);
+    }
   }
 
-  return html;
+  return segments;
 }
 
-function highlight(code: string, language: CodeLanguage, highlightValues?: string[]) {
-  const escaped = escapeHtml(code);
-  if (language === "sql" && highlightValues?.length) {
-    return highlightSqlWithMarks(escaped, highlightValues);
+const classifyJson = (match: RegExpMatchArray) =>
+  match[1] ? "tok-key" : match[2] ? "tok-string" : match[3] ? "tok-number" : match[4] === "null" ? "tok-null" : "tok-boolean";
+
+const classifySql = (match: RegExpMatchArray) =>
+  match[1] ? "tok-comment" : match[2] || match[3] ? "tok-string" : "tok-keyword";
+
+function highlight(code: string, language: CodeLanguage, values?: string[]) {
+  if (language === "json") {
+    return buildSegments(code, tokenize(code, JSON_RE, classifyJson), []);
   }
-  if (language === "json") return highlightJson(escaped);
-  if (language === "sql") return highlightSql(escaped);
-  return escaped;
+
+  if (language === "sql") {
+    return buildSegments(
+      code,
+      tokenize(code, SQL_RE, classifySql),
+      values?.length ? markRanges(code, values) : [],
+    );
+  }
+
+  return code ? [{ text: code }] : [];
 }
 
 export default function CodeBlock({
@@ -169,7 +140,7 @@ export default function CodeBlock({
     };
   }, []);
 
-  const highlighted = useMemo(
+  const segments = useMemo(
     () => highlight(code, language, highlightValues),
     [code, language, highlightValues],
   );
@@ -213,7 +184,23 @@ export default function CodeBlock({
         tabIndex={0}
         aria-label={`${heading} code`}
       >
-        <code dangerouslySetInnerHTML={{ __html: highlighted }} />
+        <code>
+          {segments.map((segment, index) => {
+            const content = segment.mark ? (
+              <mark className="tok-input">{segment.text}</mark>
+            ) : (
+              segment.text
+            );
+
+            return segment.cls ? (
+              <span key={index} className={segment.cls}>
+                {content}
+              </span>
+            ) : (
+              <Fragment key={index}>{content}</Fragment>
+            );
+          })}
+        </code>
       </pre>
     </div>
   );

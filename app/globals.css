@@ -263,6 +263,9 @@ main {
   top: var(--space-2);
   left: var(--space-2);
   z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--button-bg);
@@ -492,6 +495,7 @@ main {
 .site-footer__links a {
   display: inline-flex;
   align-items: center;
+  min-width: var(--tap-target);
   min-height: var(--tap-target);
   color: var(--ink-soft);
   text-decoration: none;
@@ -502,20 +506,7 @@ main {
   text-decoration: underline;
 }
 
-/* 6. Existing lab UI ------------------------------------------------------
-   Compatibility styles for the current pages. Page sprints will replace the
-   markup, but these keep pages usable and accessible until then. */
-
-/* Legacy lab pages only: they render bare <main> with card <section>s.
-   Redesigned pages put a class on <main> and style their own sections. */
-main:not([class]) > section {
-  margin-bottom: var(--space-4);
-  padding: var(--space-5);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-}
+/* 6. Form, chip and code primitives ------------------------------------- */
 
 label {
   display: block;
@@ -558,8 +549,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-form button { margin-top: var(--space-3); }
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -590,16 +579,6 @@ pre {
   font-size: var(--text-sm);
   line-height: 1.45;
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.mute { color: var(--muted); }
-.good { color: var(--success); }
-.bad { color: var(--danger); }
-
-.cm {
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
 

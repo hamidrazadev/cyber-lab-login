@@ -278,6 +278,7 @@
 .resultBody {
   display: grid;
   gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .resultBody :global(.code-block) { margin-top: 0; }

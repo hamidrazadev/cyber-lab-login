@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
@@ -15,6 +15,9 @@ const LINKS = [
 export default function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const wasOpen = useRef(false);
 
   useEffect(() => {
     setOpen(false);
@@ -29,6 +32,16 @@ export default function SiteHeader() {
 
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      navRef.current?.querySelector<HTMLAnchorElement>("a")?.focus();
+    } else if (wasOpen.current) {
+      menuButtonRef.current?.focus();
+    }
+
+    wasOpen.current = open;
   }, [open]);
 
   function isActive(href: string) {
@@ -57,7 +70,7 @@ export default function SiteHeader() {
           <span className="brand__name">LoginLab</span>
         </Link>
 
-        <nav id="site-nav" className="site-nav" data-open={open} aria-label="Primary">
+        <nav id="site-nav" ref={navRef} className="site-nav" data-open={open} aria-label="Primary">
           <ul>
             {LINKS.map((link) => (
               <li key={link.href}>
@@ -72,8 +85,10 @@ export default function SiteHeader() {
         <div className="site-header__actions">
           <ThemeToggle />
           <button
+            ref={menuButtonRef}
             type="button"
             className="menu-button"
+            aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="site-nav"
             onClick={() => setOpen((value) => !value)}
@@ -105,7 +120,6 @@ export default function SiteHeader() {
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             )}
-            <span className="visually-hidden">{open ? "Close menu" : "Open menu"}</span>
           </button>
         </div>
       </div>

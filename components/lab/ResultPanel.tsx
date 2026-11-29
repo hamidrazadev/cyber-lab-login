@@ -94,14 +94,14 @@ export default function ResultPanel({
 
   return (
     <Card title="Result" className={`${styles.panel} ${panelTone}`}>
-      {!result ? (
-        <div className={styles.emptyState}>
-          <p className={styles.emptyTitle}>No request yet</p>
-          <p>Submit the login form to see the status, timing and JSON body.</p>
-        </div>
-      ) : (
-        <div className={styles.resultBody}>
-          <div className={styles.liveResult} aria-live="polite" aria-atomic="true">
+      <div className={styles.liveResult} aria-live="polite" aria-atomic="true">
+        {!result ? (
+          <div className={styles.emptyState}>
+            <p className={styles.emptyTitle}>No request yet</p>
+            <p>Submit the login form to see the status, timing and JSON body.</p>
+          </div>
+        ) : (
+          <>
             <div className={styles.resultMeta}>
               {result.status > 0 ? (
                 <StatusBadge status={result.status} />
@@ -119,8 +119,12 @@ export default function ResultPanel({
                 <p>{verdict.detail}</p>
               </Callout>
             ) : null}
-          </div>
+          </>
+        )}
+      </div>
 
+      {result ? (
+        <div className={styles.resultBody}>
           <CodeBlock title="Response" language="json" code={JSON.stringify(result.body, null, 2)} />
 
           {variant === "secure" ? <ControlsChecklist status={result.status} /> : null}
@@ -135,7 +139,7 @@ export default function ResultPanel({
             />
           ) : null}
         </div>
-      )}
+      ) : null}
     </Card>
   );
 }

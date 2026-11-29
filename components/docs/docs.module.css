@@ -410,6 +410,12 @@
 
 .compareCard p:last-child { margin-bottom: 0; }
 
+.compareCard a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+}
+
 /* Responsive table */
 .tableWrap {
   margin-block: var(--space-3);
