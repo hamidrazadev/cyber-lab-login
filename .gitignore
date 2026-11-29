@@ -1,0 +1,4 @@
+node_modules
+.next
+lab.db
+next-env.d.ts
