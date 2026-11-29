@@ -220,6 +220,11 @@ pre {
   border: 0;
 }
 
+/* Documentation anchors scroll smoothly, unless the user prefers less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-docs]) { scroll-behavior: smooth; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
